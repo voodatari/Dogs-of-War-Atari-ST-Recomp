@@ -19,15 +19,24 @@
 /* The lines of the loading screen: what was found and is going to be used. */
 enum { SL_DATA, SL_AMIGA, SL_GRAPHICS, SL_PACK, SL_MUSIC };
 
+/* --game= was given: the player's copy is that file (see game_data.c), not the "original" folder. */
+static int game_file_given = 0;
+
 /* Options of the command line: --original / --no-fix / --fix (enemy-script fix), --no-sound / --mute, --volume x,
- * --pack name (graphics pack). *fix_cli = -1 when the fix was not given, else 0 / 1. Some DOW_* variables do the same
- * for the automatic tests. */
+ * --pack name (graphics pack), --game=file (the game data: DOW or the .st image) and --amiga=file (the Amiga .adf or
+ * .lha, for its music), which RecompLauncher passes. *fix_cli = -1 when the fix was not given, else 0 / 1. Some DOW_*
+ * variables do the same for the automatic tests. */
 static void parse_command_line(int argc, char **argv, int *no_sound, int *fix_cli) {
     *no_sound = 0;
     *fix_cli = -1;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
-        if (!strcmp(a, "--original") || !strcmp(a, "--no-fix"))
+        if (!strncmp(a, "--game=", 7) && a[7]) {
+            game_data_set_file(a + 7);
+            game_file_given = 1;
+        } else if (!strncmp(a, "--amiga=", 8) && a[8])
+            amiga_music_set_file(a + 8);
+        else if (!strcmp(a, "--original") || !strcmp(a, "--no-fix"))
             *fix_cli = 0;
         else if (!strcmp(a, "--fix"))
             *fix_cli = 1;
@@ -103,9 +112,14 @@ static int open_video(int test_run) {
         return 0;
     }
     apply_video_cfg();
-    /* fullscreen unless the options say otherwise (automatic tests start in a window) */
-    if (cfg_bool("fullscreen", !test_run)) {
+    /* fullscreen unless the options say otherwise (automatic tests start in a window); always the first time the game
+     * starts (no options saved by the game yet, with or without RecompLauncher), and always when RecompLauncher starts
+     * it from its Big Picture mode (a controller on the couch) */
+    const char *launcher_mode = getenv("RECOMPLAUNCHER_MODE");
+    int fs_option = cfg_bool("fullscreen", !test_run) || (first_run && !test_run);
+    if (fs_option || (launcher_mode && !strcmp(launcher_mode, "bigpicture"))) {
         fullscreen = 1;
+        fullscreen_forced = !fs_option; /* the player's "window" choice stays in options.json */
         video_set_fullscreen(1);
     }
     return 1;
@@ -498,6 +512,10 @@ int main(int argc, char **argv) {
     } else if (getenv("DOW_BOOT_OUT") || getenv("DOW_DUMP_OUT")) {
         host_log("%s", game_data_error());
         return 1;
+    } else if (game_file_given) { /* a wrong file named on the command line: say so with exit code 3 (RecompLauncher
+                                     shows its message), instead of waiting for files in the "original" folder */
+        host_log("%s", game_data_error());
+        return 3;
     }
 
     choose_display_size();

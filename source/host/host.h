@@ -31,12 +31,18 @@ void sleep_ms(double ms);
 int wait_event_ms(void *ev, double ms);
 void host_log(const char *fmt, ...);
 void host_log_file(const char *fmt, ...); /* to error.log only */
-const char *app_dir(void);                /* folder of the executable */
+const char *app_dir(void);                /* folder of the executable (Contents/Resources inside the macOS app) */
+const char *user_data_dir(void);          /* where to write, if not next to the program (else NULL): see util.c */
+#ifdef __APPLE__
+int mac_app_bundle(void); /* 1 inside the macOS app */
+#endif
 void path_join(char *out, size_t n, const char *a, const char *b);
 int file_exists(const char *p);
 int dir_exists(const char *p);
 uint8_t *read_file(const char *p, size_t *n); /* malloc; NULL on failure */
 int write_file(const char *p, const void *d, size_t n);
+/* the player's copy given on the command line (--game=): used instead of looking in the "original" folder */
+void game_data_set_file(const char *path);
 int game_data_init(const char *original_dir);
 const char *game_data_error(void);
 const char *game_data_description(void);

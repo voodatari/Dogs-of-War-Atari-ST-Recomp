@@ -3,7 +3,13 @@
 #include "input.h"
 #define GL_GLEXT_PROTOTYPES
 #include <SDL.h>
+#ifdef __APPLE__
+/* macOS has only OpenGL "core" (4.1), without the compatibility profile used on Linux: its own header, and the
+ * external shaders are adapted to it when they are loaded (gl_core_fix) */
+#include <OpenGL/gl3.h>
+#else
 #include <SDL_opengl.h>
+#endif
 #include <dirent.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -135,6 +141,72 @@ static GLuint gl_get_builtin(int which) {
     return gl_builtin[which];
 }
 
+#ifdef __APPLE__
+/* OpenGL core (Mac), as in the Gods port: RetroArch shaders written with the COMPAT_ macros (#if __VERSION__ >= 130)
+ * work as they are; the ones written the old way (crt-pi: attribute, varying, texture2D, gl_FragColor) are translated
+ * here word by word: attribute -> in, varying -> out (vertex) / in (fragment), texture2D -> texture, gl_FragColor -> an
+ * output of their own. Preprocessor lines are translated the same way (inactive branches do not matter) and that
+ * output is only declared when it is used outside them (otherwise there would be two colour outputs). Returns a new
+ * string (malloc), or NULL. */
+static int gl_core_word(const char *s, size_t i, const char *w) {
+    size_t n = strlen(w);
+    if (strncmp(s + i, w, n))
+        return 0;
+    char a = i ? s[i - 1] : ' ', b = s[i + n];
+    return !(a == '_' || (a >= '0' && a <= '9') || (a >= 'a' && a <= 'z') || (a >= 'A' && a <= 'Z')) &&
+           !(b == '_' || (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z'));
+}
+static char *gl_core_fix(const char *body, int vertex) {
+    size_t n = strlen(body), k = 0;
+    char *o = (char *)malloc(n * 2 + 64);
+    if (!o)
+        return NULL;
+    int line_pp = 0, at_start = 1, need_out = 0;
+    for (size_t i = 0; i < n;) {
+        char c = body[i];
+        if (c == '\n') {
+            at_start = 1;
+            line_pp = 0;
+            o[k++] = c;
+            i++;
+            continue;
+        }
+        if (at_start && c != ' ' && c != '\t') {
+            line_pp = c == '#';
+            at_start = 0;
+        }
+        const char *w = NULL, *r = NULL;
+        if (gl_core_word(body, i, "attribute"))
+            w = "attribute", r = vertex ? "in" : "attribute";
+        else if (gl_core_word(body, i, "varying"))
+            w = "varying", r = vertex ? "out" : "in";
+        else if (gl_core_word(body, i, "texture2D"))
+            w = "texture2D", r = "texture";
+        else if (gl_core_word(body, i, "gl_FragColor")) {
+            w = "gl_FragColor", r = "dow_FragColor";
+            if (!vertex && !line_pp)
+                need_out = 1;
+        }
+        if (w) {
+            memcpy(o + k, r, strlen(r));
+            k += strlen(r);
+            i += strlen(w);
+            continue;
+        }
+        o[k++] = c;
+        i++;
+    }
+    o[k] = 0;
+    if (!need_out)
+        return o;
+    char *t = (char *)malloc(k + 64);
+    if (t)
+        snprintf(t, k + 64, "out vec4 dow_FragColor;\n%s", o);
+    free(o);
+    return t;
+}
+#endif
+
 static GLuint gl_load_external(const char *path) {
     size_t n;
     uint8_t *data = read_file(path, &n);
@@ -178,8 +250,39 @@ static GLuint gl_load_external(const char *path) {
         snprintf(video_error, sizeof video_error, "Not enough memory to prepare external shader");
         return 0;
     }
+#ifdef __APPLE__
+    char *bv = gl_core_fix(body, 1), *bf = gl_core_fix(body, 0);
+    if (!bv || !bf) {
+        free(bv);
+        free(bf);
+        free(vs);
+        free(fs);
+        free(src);
+        snprintf(video_error, sizeof video_error, "Not enough memory to prepare external shader");
+        return 0;
+    }
+    m = (strlen(bv) > strlen(bf) ? strlen(bv) : strlen(bf)) + 200;
+    free(vs);
+    free(fs);
+    vs = (char *)malloc(m);
+    fs = (char *)malloc(m);
+    if (vs && fs) {
+        snprintf(vs, m, "#version 330 core\n#define VERTEX\n#define PARAMETER_UNIFORM\n%s", bv);
+        snprintf(fs, m, "#version 330 core\n#define FRAGMENT\n#define PARAMETER_UNIFORM\n%s", bf);
+    }
+    free(bv);
+    free(bf);
+    if (!vs || !fs) {
+        free(vs);
+        free(fs);
+        free(src);
+        snprintf(video_error, sizeof video_error, "Not enough memory to prepare external shader");
+        return 0;
+    }
+#else
     snprintf(vs, m, "#version 330 compatibility\n#define VERTEX\n#define PARAMETER_UNIFORM\n%s", body);
     snprintf(fs, m, "#version 330 compatibility\n#define FRAGMENT\n#define PARAMETER_UNIFORM\n%s", body);
+#endif
     GLuint program = gl_make_program(vs, fs);
     free(vs);
     free(fs);
@@ -265,7 +368,13 @@ static void gl_draw_quad(GLuint program, int external) {
 static int gl_open(int w, int h, int src_w, int src_h, const char *dir) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+#ifdef __APPLE__
+    /* macOS: core profile only (asking for 3.3 core gives 4.1) */
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     window = SDL_CreateWindow("Dogs of War", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h,
                               SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_OPENGL);
@@ -301,6 +410,24 @@ static int gl_open(int w, int h, int src_w, int src_h, const char *dir) {
     game_h = src_h;
     snprintf(shaders_dir_path, sizeof shaders_dir_path, "%s", dir ? dir : "");
     gl_scan_external();
+#ifdef __APPLE__
+    /* test of the macOS build (mac.yml): DOW_SHADERTEST=1 compiles the built-in effects and every external shader with
+     * the core profile and writes the result to the log */
+    if (getenv("DOW_SHADERTEST") && dir && dir[0]) {
+        for (int i = 1; i < 3; i++) {
+            video_error[0] = 0;
+            host_log("shader test: built-in %d %s %s", i, gl_get_builtin(i) ? "ok" : "FAILED", video_error);
+        }
+        for (int i = 0; i < n_ext; i++) {
+            video_error[0] = 0;
+            GLuint p = gl_load_external(ext_paths[i]);
+            host_log("shader test: %s %s %s", ext_names[i], p ? "ok" : "FAILED", video_error);
+            if (p)
+                glDeleteProgram(p);
+        }
+        video_error[0] = 0;
+    }
+#endif
     glGenTextures(1, &gl_game_texture);
     glBindTexture(GL_TEXTURE_2D, gl_game_texture);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);

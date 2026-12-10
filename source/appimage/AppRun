@@ -6,6 +6,12 @@ config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 user_dir="${DOW_USER_DIR:-$config_home/dogs-of-war}"
 user_data="${XDG_DATA_HOME:-$HOME/.local/share}/dogs-of-war"
 assets_dir="${DOW_ASSETS_DIR:-$user_data/assets}"
+# started by RecompLauncher: everything the game writes goes to the game's data folder, which the launcher keeps
+if [ -n "${RECOMPLAUNCHER_DATA:-}" ]; then
+    user_dir="${DOW_USER_DIR:-$RECOMPLAUNCHER_DATA}"
+    assets_dir="${DOW_ASSETS_DIR:-$RECOMPLAUNCHER_DATA/assets}"
+    user_data="$RECOMPLAUNCHER_DATA"
+fi
 
 mkdir -p "$user_dir/saves" "$assets_dir"
 

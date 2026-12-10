@@ -1,5 +1,7 @@
 # Dogs of War – Windows/Linux port at 60 fps
 
+<a href="https://recomplauncher.com/game/dogs-of-war-atari-st-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 <p align="center">
   <a href="https://www.youtube.com/watch?v=bngajk3MZKU"><img src="docs/screenshot.jpg" alt="Dogs of War running with the port / Dogs of War funcionando con el port" width="480"></a><br>
   <a href="https://www.youtube.com/watch?v=bngajk3MZKU">Gameplay video / Vídeo de gameplay</a>
@@ -16,7 +18,7 @@ Atari STE machine and is drawn at your monitor's refresh rate: the game logic ru
 
 **What it is not.** It is not an emulator of the Atari ST: no 68000 instruction is interpreted, and no Atari ROM or TOS is needed.
 
-**Downloads:** [Windows x64 ZIP](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.3.0/Dogs-of-War-Atari-ST-Recomp-for-Windows-x64.zip) · [Linux x64 AppImage](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.3.0/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage).
+**Downloads:** [Windows x64 ZIP](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-Windows-x64.zip) · [Linux x64 AppImage](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage) · [Linux x64 .tar.xz](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz) · [macOS Apple Silicon ZIP](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-macOS-arm64.zip) (not tested on a real Mac yet, see [macOS](#macos-apple-silicon-not-tested-on-a-real-mac-yet)). Or let [RecompLauncher](https://recomplauncher.com/game/dogs-of-war-atari-st-recomp) set it up for you (see [With RecompLauncher](#with-recomplauncher)).
 
 **What it adds to the original**
 - Frame interpolation to the refresh rate of your monitor, sub-pixel sprites, and low-latency input and audio.
@@ -55,6 +57,12 @@ The Linux AppImages and `.tar.xz` packages include SDL2, so the system SDL2 pack
 SDL selects the available audio backend automatically: desktop Linux normally uses its PulseAudio-compatible
 service (including PipeWire's compatibility layer), while systems without it can use another SDL backend such as
 ALSA. Set `SDL_AUDIODRIVER` only to override SDL's selection.
+
+### With RecompLauncher
+[RecompLauncher](https://recomplauncher.com/game/dogs-of-war-atari-st-recomp) installs the port from the releases of this repository and keeps it up to date. On the game's page, pick first your Atari ST game (the `.st` image or the `DOW` file) and then, optionally, your Amiga version (`.adf` or `.lha`) for the Amiga music: the launcher checks them, shows the main options (full screen, language, graphics, music, CRT effect, picture shape) and starts the game with them, so nothing has to be copied to `original/`. The first start is always full screen, and the game uses the same default options as without the launcher; whatever you change on the launcher's page or in the game's menu is kept. Options, saves, `error.log` and the graphics dump are then kept in the game's data folder of the launcher (`recompdata`). The file that describes all this is `recomplauncher.json`, at the top of every release package. Without the launcher, nothing changes: the program reads `original/` as always.
+
+### macOS (Apple Silicon, not tested on a real Mac yet)
+The macOS version (Apple Silicon M1 or newer, macOS 11 or newer; Intel Macs are not supported) is built automatically on GitHub's Mac machines, which have no graphics card: it is only known to build, start and compile its shaders there. **It has not been tried on a real Mac yet; feedback is welcome** (an issue with `error.log`). The ZIP holds `DogsOfWar.app`, `README-macOS.txt` and `recomplauncher.json`. The app is not signed with an Apple developer account: open it the first time with right click > **Open** (the README explains how to remove the quarantine if macOS still refuses). Your game files go in `~/Library/Application Support/Dogs of War/original/`, and options, saves, `error.log` and the graphics dump are kept in `~/Library/Application Support/Dogs of War/`. The menus are used with the keyboard or a gamepad, as on Linux; the *Fast input polling* option has no effect on the Mac.
 
 ## Controls
 Every key and pad button can be redefined (see below); these are the defaults.
@@ -250,10 +258,10 @@ The Linux AppImage reads game data from `$XDG_DATA_HOME/dogs-of-war/original/` (
 - **Verification**: the translation was checked against an independent 68000 emulator, instruction by instruction and frame by frame, over the 12 missions (whole 4 MB of RAM, sound registers and palette).
 
 ## Building from source
-Everything is in `source/` (see `source/README.md`). On Windows, install Zig, MinGW-w64 or Clang and run `source\build.bat`; it writes `build\dowport.exe`. On Debian/Ubuntu Linux, install `build-essential pkg-config libsdl2-dev` and run `bash source/build-linux.sh`; it writes `build/dowport`.
+Everything is in `source/` (see `source/README.md`). On Windows, install Zig, MinGW-w64 or Clang and run `source\build.bat`; it writes `build\dowport.exe`. On Debian/Ubuntu Linux, install `build-essential pkg-config libsdl2-dev` and run `bash source/build-linux.sh`; it writes `build/dowport`. On a Mac with Apple Silicon, with the Xcode command line tools and the official `SDL2.framework` in `mac-deps/`, run `bash source/build-mac.sh` and `bash source/package-mac.sh` (it writes `build-mac/dowport` and the `.app` in `dist/`); the releases are built by `.github/workflows/mac.yml`. What is only for the Mac is between `#ifdef __APPLE__`, so the Windows and Linux programs do not change.
 
 ## Status
-Working: boot from the original files, title, menus, mission map, shop and all 12 missions with 60 fps interpolation on Windows and Linux. Both x64 release builds are available from the [latest release](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/latest).
+Working: boot from the original files, title, menus, mission map, shop and all 12 missions with 60 fps interpolation on Windows and Linux. Both x64 release builds are available from the [latest release](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/latest), together with a macOS (Apple Silicon) build that has not been tested on a real Mac yet.
 
 Credits: Claude Sonnet 5.5 & VooD.
 
@@ -272,7 +280,7 @@ máquina Atari STE y se dibuja a la frecuencia de refresco de tu monitor: la ló
 
 **Qué no es.** No es un emulador del Atari ST: no se interpreta ninguna instrucción 68000 ni hace falta ninguna ROM o TOS de Atari.
 
-**Descargas:** [ZIP Windows x64](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.3.0/Dogs-of-War-Atari-ST-Recomp-for-Windows-x64.zip) · [AppImage Linux x64](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.3.0/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage).
+**Descargas:** [ZIP Windows x64](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-Windows-x64.zip) · [AppImage Linux x64](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage) · [.tar.xz Linux x64](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz) · [ZIP macOS Apple Silicon](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/download/v1.4.1/Dogs-of-War-Atari-ST-Recomp-for-macOS-arm64.zip) (aún sin probar en un Mac real, véase [macOS](#macos-apple-silicon-aún-sin-probar-en-un-mac-real)). O deja que [RecompLauncher](https://recomplauncher.com/game/dogs-of-war-atari-st-recomp) lo prepare por ti (véase [Con RecompLauncher](#con-recomplauncher)).
 
 **Qué añade al original**
 - Interpolación de fotogramas a la frecuencia de refresco de tu monitor, sprites subpíxel, y entrada y audio de baja latencia.
@@ -311,6 +319,12 @@ Las AppImage y los paquetes `.tar.xz` de Linux incluyen SDL2, así que no hace f
 para ejecutarlos. SDL elige automáticamente el backend de audio disponible: normalmente usa el servicio de
 escritorio compatible con PulseAudio (también mediante la capa de compatibilidad de PipeWire) y, si no está,
 puede usar otro backend de SDL como ALSA. Define `SDL_AUDIODRIVER` solo si quieres anular esa selección.
+
+### Con RecompLauncher
+[RecompLauncher](https://recomplauncher.com/game/dogs-of-war-atari-st-recomp) instala el port desde las versiones publicadas de este repositorio y lo mantiene al día. En la página del juego eliges primero tu juego de Atari ST (la imagen `.st` o el fichero `DOW`) y después, si quieres, tu versión de Amiga (`.adf` o `.lha`) para la música de Amiga: el launcher los comprueba, muestra las opciones principales (pantalla completa, idioma, gráficos, música, efecto CRT, forma de la imagen) y arranca el juego con ellos, sin copiar nada a `original/`. El primer arranque es siempre a pantalla completa, y el juego usa las mismas opciones por defecto que sin el launcher; lo que cambies en la página del launcher o en el menú del juego se conserva. Las opciones, las partidas guardadas, `error.log` y el volcado de gráficos se guardan entonces en la carpeta de datos del juego del launcher (`recompdata`). El fichero que describe todo esto es `recomplauncher.json`, en la raíz de cada paquete publicado. Sin el launcher no cambia nada: el programa lee `original/` como siempre.
+
+### macOS (Apple Silicon, aún sin probar en un Mac real)
+La versión para macOS (Apple Silicon M1 o posterior, macOS 11 o posterior; los Mac con Intel no están soportados) se compila automáticamente en las máquinas Mac de GitHub, que no tienen tarjeta gráfica: solo se sabe que compila, arranca y compila sus shaders allí. **Aún no se ha probado en un Mac real; se agradecen los comentarios** (una incidencia con `error.log`). El ZIP contiene `DogsOfWar.app`, `README-macOS.txt` y `recomplauncher.json`. La app no está firmada con una cuenta de desarrollador de Apple: ábrela la primera vez con clic derecho > **Abrir** (el README explica cómo quitar la cuarentena si macOS sigue negándose). Tus ficheros del juego van en `~/Library/Application Support/Dogs of War/original/`, y las opciones, partidas, `error.log` y el volcado de gráficos se guardan en `~/Library/Application Support/Dogs of War/`. Los menús se manejan con el teclado o el mando, como en Linux; la opción *Lectura rápida de entrada* no tiene efecto en el Mac.
 
 ## Controles
 Todas las teclas y botones del mando se pueden redefinir (véase más abajo); estos son los valores por defecto.
@@ -505,9 +519,9 @@ error.log            diagnóstico: sucesos inusuales, cortes de audio
 - **Verificación**: la traducción se comprobó contra un emulador 68000 independiente, instrucción por instrucción y fotograma a fotograma, en las 12 misiones (los 4 MB de RAM completos, los registros de sonido y la paleta).
 
 ## Compilación desde el código fuente
-Todo está en `source/` (véase `source/README.md`). En Windows, instala Zig, MinGW-w64 o Clang y ejecuta `source\build.bat`; escribe `build\dowport.exe`. En Debian/Ubuntu Linux, instala `build-essential pkg-config libsdl2-dev` y ejecuta `bash source/build-linux.sh`; escribe `build/dowport`.
+Todo está en `source/` (véase `source/README.md`). En Windows, instala Zig, MinGW-w64 o Clang y ejecuta `source\build.bat`; escribe `build\dowport.exe`. En Debian/Ubuntu Linux, instala `build-essential pkg-config libsdl2-dev` y ejecuta `bash source/build-linux.sh`; escribe `build/dowport`. En un Mac con Apple Silicon, con las herramientas de línea de comandos de Xcode y el `SDL2.framework` oficial en `mac-deps/`, ejecuta `bash source/build-mac.sh` y `bash source/package-mac.sh` (escribe `build-mac/dowport` y la `.app` en `dist/`); las versiones publicadas las compila `.github/workflows/mac.yml`. Lo que es solo para Mac está entre `#ifdef __APPLE__`, así que los programas de Windows y Linux no cambian.
 
 ## Estado
-Funciona: arranque desde los ficheros originales, título, menús, mapa de misiones, tienda y las 12 misiones con interpolación a 60 fps en Windows y Linux. Las compilaciones x64 de ambas plataformas están disponibles en la [última versión](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/latest).
+Funciona: arranque desde los ficheros originales, título, menús, mapa de misiones, tienda y las 12 misiones con interpolación a 60 fps en Windows y Linux. Las compilaciones x64 de ambas plataformas están disponibles en la [última versión](https://github.com/voodatari/Dogs-of-War-Atari-ST-Recomp/releases/latest), junto a una compilación para macOS (Apple Silicon) aún sin probar en un Mac real.
 
 Créditos: Claude Sonnet 5.5 y VooD.

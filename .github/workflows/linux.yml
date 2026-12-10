@@ -51,21 +51,26 @@ jobs:
           bash source/package-linux-tar.sh
           cd dist
           cp DogsOfWar-x86_64.AppImage Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage
+          cp dogs-of-war-linux-x86_64.tar.xz Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz
           ls -l
           sha256sum *
 
-      - name: Check the AppImage
+      - name: Check the AppImage and the tarball
         run: |
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE/dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage" --appimage-extract >/dev/null
           test -x squashfs-root/dowport && test -f squashfs-root/usr/lib/libSDL2-2.0.so.0 && test ! -e squashfs-root/original/DOW
           ldd squashfs-root/dowport | grep -i "not found" && exit 1 || true
+          # RecompLauncher reads /recomplauncher.json from inside the AppImage (and from the top of the tarball)
+          python3 -c "import json; j=json.load(open('squashfs-root/recomplauncher.json')); assert 'AppRun' in j['start']['program']"
+          tar -tJf "$GITHUB_WORKSPACE/dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz" | grep -qx 'dogs-of-war-linux-x86_64/recomplauncher.json'
+          printf 'newest glibc symbol needed: '; objdump -T squashfs-root/dowport | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-packages
           path: dist/*
 
-      - name: Attach the AppImage to the release
+      - name: Attach the AppImage and the tarball to the release
         if: ${{ inputs.upload }}
-        run: gh release upload "$TAG" dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage --clobber
+        run: gh release upload "$TAG" dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz --clobber

@@ -21,6 +21,7 @@ required=(
     "$source_dir/original/README.txt"
     "$project_dir/README.md"
     "$project_dir/CHANGELOG.md"
+    "$project_dir/recomplauncher.json"
     "$source_dir/appimage/AppRun"
     "$source_dir/appimage/dogs-of-war.desktop"
     "$source_dir/appimage/dogs-of-war.png"
@@ -100,6 +101,7 @@ make_appimage() {
     cp -a "$build_dir/default.json" "$build_dir/LICENSE" "$appdir/"
     cp -a "$build_dir/docs/screenshot.jpg" "$appdir/docs/"
     cp -a "$project_dir/README.md" "$project_dir/CHANGELOG.md" "$appdir/"
+    install -m 644 "$project_dir/recomplauncher.json" "$appdir/recomplauncher.json"
     install -m 644 "$source_dir/original/README.txt" "$appdir/original/README.txt"
 
     env APPIMAGE_EXTRACT_AND_RUN=1 "$appimagetool" --no-appstream --comp zstd \

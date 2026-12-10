@@ -17,7 +17,11 @@
 /* True when the thread must be the one that reads the inputs. Automatic tests drive the inputs themselves, so they
  * only use it when DOW_FASTIN_TEST is set. */
 int fast_input_active(void) {
+#ifdef __APPLE__
+    return 0; /* macOS: SDL reads the pads only on the main thread, so the window loop does it (the option is ignored) */
+#else
     return fast_input && (!getenv("DOW_TEST") || getenv("DOW_FASTIN_TEST"));
+#endif
 }
 
 #ifdef _WIN32

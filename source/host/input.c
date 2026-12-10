@@ -12,11 +12,11 @@
 #include "cfg.h"
 #ifdef _WIN32
 #include <windows.h>
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__APPLE__) /* macOS: the same SDL code as Linux */
 #include <SDL.h>
 #endif
 
-#if defined(_WIN32) || defined(__linux__)
+#if defined(_WIN32) || defined(__linux__) || defined(__APPLE__)
 /* ---- teclas redefinibles ---- */
 int key_bind[KA_COUNT];
 static const struct {
@@ -497,7 +497,7 @@ int pads_read(PadRead out[2]) {
     }
     return idx;
 }
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__APPLE__)
 #define SDL_DPAD_UP    0x01
 #define SDL_DPAD_DOWN  0x02
 #define SDL_DPAD_LEFT  0x04

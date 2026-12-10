@@ -6,3 +6,6 @@ build/capturas/
 build/error.log
 build/assets/original/
 source/build/
+# macOS build (source/build-mac.sh) and its SDL2.framework
+build-mac/
+mac-deps/

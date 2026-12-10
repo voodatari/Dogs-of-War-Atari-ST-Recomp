@@ -10,6 +10,8 @@
 /* Looks in `dir` for an .adf disk image or a WHDLoad .lha package of the Amiga game (recognised by content). The answer
  * is remembered, so it is cheap to ask again. Returns 1 and the path, or 0. */
 int amiga_music_find(const char *dir, char *path, size_t n);
+/* A file given on the command line (--amiga=), tried before `dir` (it may be named anything). */
+void amiga_music_set_file(const char *path);
 
 /* Loads the sound driver from that file and starts the engine at `fs` Hz. Returns 1 if it is ready. */
 int amiga_music_open(const char *path, int fs);

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Dogs of War (Atari ST recomp)",
+  "repo": "voodatari/Dogs-of-War-Atari-ST-Recomp",
+  "inputs": [
+    {
+      "id": "disc1",
+      "label": "Your Atari ST game: the disk image \"Dogs of War (1989)(Elite)[cr Replicants][t].st\" (any name ending in .st), or the DOW file of Pera Putnik's hard-disk version.",
+      "role": "disc",
+      "formats": [{ "type": "file" }],
+      "dumps": [
+        { "name": "Replicants crack (.st)", "size": 829440, "crc32": "f6e84d7a" },
+        { "name": "DOW (Pera Putnik's hard-disk version)", "size": 819200, "crc32": "6703b50f" }
+      ]
+    },
+    {
+      "id": "disc2",
+      "label": "Amiga version (optional): the .adf disk image or the WHDLoad Dogs Of War.lha. Adds the Amiga music to the Music setting.",
+      "role": "disc",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["adf", "lha"] }],
+      "dumps": [
+        { "name": "Amiga disk (.adf)", "size": 901120, "crc32": "09e02a3e" }
+      ]
+    }
+  ],
+  "start": {
+    "program": ["dowport.exe", "AppRun", "dowport", "DogsOfWar.app"],
+    "args": ["--game={input:disc1}", "--amiga={input:disc2}"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "json",
+      "file": [{ "path": "{data}/options.json" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen", "label": "Full screen",
+      "help": "Full screen or a window (F11 switches in the game).",
+      "choices": [
+        { "label": "On", "set": { "fullscreen": "true" } },
+        { "label": "Off", "set": { "fullscreen": "false" } }
+      ],
+      "defaults": { "fullscreen": "true" }
+    },
+    {
+      "id": "language", "label": "Language",
+      "help": "The language of the menus and messages.",
+      "choices": [
+        { "label": "English", "set": { "language": "\"en\"" } },
+        { "label": "Español", "set": { "language": "\"es\"" } }
+      ],
+      "defaults": { "language": "\"en\"" }
+    },
+    {
+      "id": "graphics", "label": "Graphics",
+      "help": "Enhanced: the example graphics pack, made from your game the first time it starts. Original: the Atari ST graphics.",
+      "choices": [
+        { "label": "Enhanced", "set": { "graphics_pack": "\"mod\"" } },
+        { "label": "Original", "set": { "graphics_pack": "\"original\"" } }
+      ],
+      "defaults": { "graphics_pack": "\"mod\"" }
+    },
+    {
+      "id": "music", "label": "Music",
+      "help": "Arranged: new versions of the songs. Atari ST: the original chip music. Amiga: the Amiga music, played from your Amiga file.",
+      "choices": [
+        { "label": "Arranged", "set": { "mp3_music": "true", "music_pack": "\"arrange\"" } },
+        { "label": "Atari ST", "set": { "mp3_music": "false" } },
+        { "label": "Amiga", "set": { "mp3_music": "true", "music_pack": "\"@amiga\"" } }
+      ],
+      "defaults": { "mp3_music": "true", "music_pack": "\"arrange\"" }
+    },
+    {
+      "id": "picture", "label": "CRT effect",
+      "help": "How the picture looks: a CRT shader, the built-in CRT effects or sharp pixels. More shaders and their settings are in the game's menu.",
+      "choices": [
+        { "label": "Shader: fakelottes", "set": { "external": "\"fakelottes\"" } },
+        { "label": "Full CRT", "set": { "preset": "\"Full CRT\"", "external": "\"\"" } },
+        { "label": "Soft CRT", "set": { "preset": "\"Soft CRT\"", "external": "\"\"" } },
+        { "label": "Scanlines", "set": { "preset": "\"Scanlines\"", "external": "\"\"" } },
+        { "label": "None", "set": { "preset": "\"None\"", "external": "\"\"" } }
+      ],
+      "defaults": { "preset": "\"Full CRT\"", "external": "\"fakelottes\"" }
+    },
+    {
+      "id": "aspect", "label": "Picture shape",
+      "help": "Original 4:3 is the shape of the monitors of the time; square pixels keep the 320x200 picture at 16:10.",
+      "choices": [
+        { "label": "Square pixels 16:10", "set": { "aspect": "1" } },
+        { "label": "Original 4:3", "set": { "aspect": "0" } },
+        { "label": "Stretch", "set": { "aspect": "2" } },
+        { "label": "Integer", "set": { "aspect": "3" } }
+      ],
+      "defaults": { "aspect": "1" }
+    }
+  ],
+  "saves": ["{data}/saves", "{data}/options.json"],
+  "folders": {
+    "saves": [{ "path": "{data}/saves" }],
+    "logs": [{ "path": "{data}" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Saves", "help": "Your saved game and the options.", "open": "saves" }
+  ],
+  "exit_codes": {
+    "3": "Your game file wasn't recognised: Dogs of War needs the Replicants .st disk image (829440 bytes) or the DOW file of Pera Putnik's hard-disk version (819200 bytes). Pick it again on the game's page."
+  },
+  "system": {
+    "windows": { "version": "10", "graphics": { "opengl": "3.3" } },
+    "linux": { "graphics": { "opengl": "3.3" } },
+    "macos": { "version": "11", "graphics": { "opengl": "3.3" } }
+  }
+}

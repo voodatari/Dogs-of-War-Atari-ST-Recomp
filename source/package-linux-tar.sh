@@ -18,6 +18,7 @@ required=(
     "$source_dir/linux-tar-run"
     "$project_dir/README.md"
     "$project_dir/CHANGELOG.md"
+    "$project_dir/recomplauncher.json"
 )
 for path in "${required[@]}"; do
     if [[ ! -e "$path" ]]; then
@@ -53,6 +54,7 @@ make_package() {
     cp -a "$build_dir/default.json" "$build_dir/LICENSE" "$appdir/"
     cp -a "$build_dir/docs/screenshot.jpg" "$appdir/docs/"
     cp -a "$project_dir/README.md" "$project_dir/CHANGELOG.md" "$appdir/"
+    install -m 644 "$project_dir/recomplauncher.json" "$appdir/recomplauncher.json"
 
     tar -C "$stage" -cJf "$out_dir/$name.tar.xz" "$name"
     printf 'Created %s\n' "$out_dir/$name.tar.xz"

@@ -234,6 +234,7 @@ static int g_fs(void) {
 }
 static void s_fs(int v) {
     fullscreen = v;
+    fullscreen_forced = 0;
     video_set_fullscreen(v);
 }
 static int a_nch(void) {
@@ -795,12 +796,17 @@ void menu_build(int have_audio, int have_gl, int have_pack) {
     add_sep("sep.build_info", 0);
 #ifdef _WIN32
     add_sep("system.build.target.windows", 1);
+#elif defined(__APPLE__)
+    add_sep("system.build.target.macos", 1);
 #else
     add_sep("system.build.target.linux", 1);
 #endif
 #ifdef _WIN32
     add_sep("system.build.windows.video", 1);
     add_sep("system.build.windows.input_audio", 1);
+#elif defined(__APPLE__)
+    add_sep("system.build.macos.io", 1);
+    add_sep("system.build.macos.runtime", 1);
 #else
     add_sep("system.build.linux.io", 1);
     add_sep("system.build.linux.runtime", 1);

@@ -237,9 +237,26 @@ static int try_file(const char *name, void *context) {
     return 0;
 }
 
+static char given_file[1024]; /* --amiga=: the player's Amiga file, wherever it is (RecompLauncher passes it) */
+static int given_state;       /* 0 not checked yet, 1 usable, -1 not an Amiga disk of the game */
+void amiga_music_set_file(const char *path) {
+    snprintf(given_file, sizeof given_file, "%s", path ? path : "");
+    given_state = 0;
+}
+
 int amiga_music_find(const char *dir, char *path, size_t n) {
     static char cached_dir[1024], cached_path[1024];
     static int cached_ok = 0;
+    if (given_file[0]) { /* the file given on the command line comes first; if it is not usable, the folder is searched */
+        if (!given_state) {
+            static uint8_t probe[AMIGA_BLOCK_SIZE];
+            given_state = amiga_disk_block(given_file, probe) ? 1 : -1;
+        }
+        if (given_state > 0) {
+            snprintf(path, n, "%s", given_file);
+            return 1;
+        }
+    }
     if (!dir || !dir[0])
         return 0;
     if (!cached_ok || strcmp(cached_dir, dir)) { /* only a found disk is remembered: one may be added later */

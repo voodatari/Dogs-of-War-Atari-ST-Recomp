@@ -3,6 +3,7 @@
 #define CFG_H
 #include "host.h"
 int cfg_load(const char *path);
+int cfg_load_over(const char *path); /* over what is loaded: its keys replace, the rest stay */
 int cfg_save(const char *path);
 void cfg_clear(void);
 int cfg_has(const char *key);

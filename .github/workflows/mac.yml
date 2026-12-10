@@ -1,0 +1,116 @@
+name: macOS build
+
+# Builds the macOS version for Apple Silicon (arm64) from the source of the commit and the support files (languages,
+# shaders, music, default options) of the Windows ZIP already published in a release, like linux.yml, and attaches
+# Dogs-of-War-Atari-ST-Recomp-for-macOS-arm64.zip (DogsOfWar.app with SDL2 inside) to that release. No game data is
+# involved. GitHub's Mac machines have no graphics card: the smoke test only shows that the app starts, opens its
+# OpenGL core window and compiles every shader (with Apple's software renderer); it is not a test on a real Mac.
+#   gh workflow run mac.yml -f tag=v1.4.1
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose Windows ZIP supplies the support files (and that receives the Mac zip)
+        required: true
+      upload:
+        description: Attach the Mac zip to the release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SDL2 framework
+        run: |
+          curl -fL --retry 3 -o "$RUNNER_TEMP/SDL2.dmg" https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/sdlvol" "$RUNNER_TEMP/SDL2.dmg"
+          src="$(find "$RUNNER_TEMP/sdlvol" -maxdepth 4 -path '*macos*' -name SDL2.framework | head -1)"
+          [ -n "$src" ] || src="$(find "$RUNNER_TEMP/sdlvol" -maxdepth 3 -name SDL2.framework | head -1)"
+          echo "framework: $src"
+          mkdir -p mac-deps && ditto "$src" mac-deps/SDL2.framework
+          hdiutil detach "$RUNNER_TEMP/sdlvol"
+          lipo -archs mac-deps/SDL2.framework/SDL2
+
+      - name: Support files from the release's Windows ZIP
+        run: |
+          gh release download "$TAG" --pattern '*Windows*x64.zip' --dir "$RUNNER_TEMP/win"
+          unzip -q "$RUNNER_TEMP/win/"*.zip -d "$RUNNER_TEMP/win/x"
+          mkdir -p build
+          for d in data music shaders; do cp -a "$RUNNER_TEMP/win/x/$d" build/; done
+          cp -a "$RUNNER_TEMP/win/x/default.json" "$RUNNER_TEMP/win/x/LICENSE" build/
+          test ! -e "$RUNNER_TEMP/win/x/original/DOW" || { echo "The Windows ZIP of $TAG contains game data"; exit 1; }
+
+      - name: Build
+        run: bash source/build-mac.sh
+
+      - name: Check the binary
+        run: |
+          lipo -archs build-mac/dowport
+          otool -L build-mac/dowport
+          otool -l build-mac/dowport | grep -A2 LC_RPATH
+          vtool -show-build build-mac/dowport || true
+
+      - name: Package
+        run: bash source/package-mac.sh "$TAG"
+
+      - name: Check the package
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg" && cd "$RUNNER_TEMP/pkg"
+          ditto -x -k "$GITHUB_WORKSPACE/dist/Dogs-of-War-Atari-ST-Recomp-for-macOS-arm64.zip" .
+          ls -la
+          # RecompLauncher: recomplauncher.json at the top of the zip, its start.program names the app, and the Mac's needs
+          test -d DogsOfWar.app && test -f recomplauncher.json && test -f README-macOS.txt
+          python3 -c "import json; j=json.load(open('recomplauncher.json')); assert 'DogsOfWar.app' in j['start']['program'] and 'macos' in j['system']"
+          codesign --verify --deep --strict DogsOfWar.app
+          test -x DogsOfWar.app/Contents/MacOS/dowport && test -d DogsOfWar.app/Contents/Frameworks/SDL2.framework
+          test -f DogsOfWar.app/Contents/Resources/default.json && test -f DogsOfWar.app/Contents/Resources/dogs-of-war.icns
+          test -f DogsOfWar.app/Contents/Resources/data/languages/english.xml
+          test -n "$(ls DogsOfWar.app/Contents/Resources/shaders/*.glsl)"
+          shasum -a 256 "$GITHUB_WORKSPACE/dist/"*
+
+      # without game data: a wrong file given with --game must end with exit code 3 (RecompLauncher's message), and
+      # without any the window opens to say what is missing; meanwhile DOW_SHADERTEST compiles every shader
+      - name: Smoke test (software OpenGL, no game data)
+        run: |
+          app="$RUNNER_TEMP/pkg/DogsOfWar.app/Contents/MacOS/dowport"
+          data="$RUNNER_TEMP/recompdata"; mkdir -p "$data" shots
+          set +e
+          RECOMPLAUNCHER=1 RECOMPLAUNCHER_DATA="$data" "$app" --game="$RUNNER_TEMP/not-the-game"; code=$?
+          set -e
+          echo "exit code with a wrong --game: $code"; test "$code" = 3
+          RECOMPLAUNCHER=1 RECOMPLAUNCHER_DATA="$data" DOW_SHADERTEST=1 "$app" > shots/stdout.txt 2>&1 &
+          pid=$!
+          sleep 40
+          screencapture -x shots/missing-data-screen.png || true
+          kill "$pid" 2>/dev/null || true
+          sleep 2
+          kill -9 "$pid" 2>/dev/null || true
+          cp "$data/error.log" shots/ || true
+          cat shots/error.log
+          grep -q "^OpenGL 4" shots/error.log
+          if grep -q "shader test: .* FAILED" shots/error.log; then exit 1; fi
+          test "$(grep -c '^shader test: .* ok' shots/error.log)" -ge 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-package
+          path: dist/*-macOS-arm64.zip
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-smoke
+          path: shots/
+
+      - name: Attach the Mac zip to the release
+        if: ${{ inputs.upload }}
+        run: gh release upload "$TAG" dist/Dogs-of-War-Atari-ST-Recomp-for-macOS-arm64.zip --clobber

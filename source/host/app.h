@@ -47,6 +47,8 @@ extern volatile int app_running; /* cleared to leave the program (window closed 
 extern int render_scale;         /* the game image is made at 320*render_scale x 200*render_scale pixels */
 extern int monitor_hz;           /* refresh rate of the monitor, limited to 50..165 */
 extern int fullscreen;           /* 1 while in fullscreen */
+extern int first_run;            /* no options saved by the game yet: it starts full screen whatever they say */
+extern int fullscreen_forced;    /* fullscreen only because of RecompLauncher's Big Picture mode: not saved */
 extern int overlay_on;           /* the image of the menu is being shown over the game */
 extern char menu_drawn_sig[600]; /* signature of what the menu image shows; empty = draw it again */
 

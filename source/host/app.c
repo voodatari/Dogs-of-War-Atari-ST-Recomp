@@ -19,6 +19,8 @@ volatile int app_running = 1;
 int render_scale = 3;
 int monitor_hz = 60;
 int fullscreen = 0;
+int fullscreen_forced = 0;
+int first_run = 0;
 int overlay_on = 0;
 char menu_drawn_sig[600] = "";
 
@@ -50,7 +52,9 @@ double env_d(const char *name, double def) {
 
 /* ---------------------------------------------------------------------------------------------- folders */
 
-/* The folders and files of the program, all relative to the executable (assets can be moved with DOW_ASSETS_DIR). */
+/* The folders and files of the program, all relative to the executable (assets can be moved with DOW_ASSETS_DIR).
+ * Options, saves and error.log go to the user folder when there is one (user_data_dir: DOW_USER_DIR, RecompLauncher's
+ * data folder, or the macOS one); started by RecompLauncher or on a Mac, the graphics dump (assets) goes there too. */
 void set_paths(void) {
     snprintf(app_dir_path, sizeof app_dir_path, "%s", app_dir());
     snprintf(defaults_path, sizeof defaults_path, "%s/default.json", app_dir_path);
@@ -59,8 +63,10 @@ void set_paths(void) {
         snprintf(music_root, sizeof music_root, "%s", md);
     else
         snprintf(music_root, sizeof music_root, "%s/music", app_dir_path);
-    const char *user_dir = getenv("DOW_USER_DIR");
-    if (user_dir && user_dir[0]) {
+    const char *user_dir = user_data_dir();
+    const char *own_user_dir = getenv("DOW_USER_DIR");
+    int assets_with_user = user_dir && !(own_user_dir && own_user_dir[0]); /* RecompLauncher's or the Mac folder */
+    if (user_dir) {
         snprintf(options_path, sizeof options_path, "%s/options.json", user_dir);
         snprintf(legacy_options_path, sizeof legacy_options_path, "%s/opciones.json", user_dir);
         snprintf(save_dir, sizeof save_dir, "%s/saves", user_dir);
@@ -76,6 +82,8 @@ void set_paths(void) {
     const char *ad = getenv("DOW_ASSETS_DIR");
     if (ad)
         snprintf(assets_root, sizeof assets_root, "%s", ad);
+    else if (assets_with_user)
+        snprintf(assets_root, sizeof assets_root, "%s/assets", user_dir);
     else
         snprintf(assets_root, sizeof assets_root, "%s/assets", app_dir_path);
 }
@@ -87,6 +95,10 @@ int find_game_dir(void) {
     snprintf(data_dir, sizeof data_dir, "%s/data", app_dir_path);
     const char *od = getenv("DOW_ORIGINAL_DIR");
     snprintf(original_dir, sizeof original_dir_path, "%s", od && od[0] ? od : "");
+#ifdef __APPLE__
+    if (!original_dir[0] && mac_app_bundle() && user_data_dir()) /* the app's own files are not the player's */
+        snprintf(original_dir, sizeof original_dir_path, "%s/original", user_data_dir());
+#endif
     if (!original_dir[0])
         snprintf(original_dir, sizeof original_dir_path, "%s/original", app_dir_path);
     snprintf(game_data_dir, sizeof game_data_dir, "%s", data_dir); /* languages and support files: needed either way */
@@ -101,12 +113,22 @@ int find_game_dir(void) {
  * and are not documented for players). */
 void load_options(int fix_cli, int no_sound) {
     /* without options.json: the one from earlier versions (opciones.json) or, failing that, default.json */
-    if (file_exists(options_path))
+    const char *launcher = getenv("RECOMPLAUNCHER");
+    if (launcher && launcher[0] == '1' && file_exists(options_path)) {
+        /* started by RecompLauncher, which may write an options.json with only the keys of its settings page:
+         * default.json first, so that the options the file leaves out keep their usual values */
+        cfg_load(options_path);
+        first_run = !cfg_has("version"); /* the game always writes "version": without it, only the launcher wrote */
+        cfg_load(defaults_path);
+        cfg_load_over(options_path);
+    } else if (file_exists(options_path))
         cfg_load(options_path);
     else if (file_exists(legacy_options_path))
         cfg_load(legacy_options_path);
-    else
+    else {
         cfg_load(defaults_path);
+        first_run = 1;
+    }
     lang_set(cfg_str("language", "en"));
     input_cfg_load();
     scan_packs();
@@ -212,7 +234,7 @@ void save_options(void) {
         return;
     cfg_set_num("version", 3);
     cfg_set_str("language", lang_current());
-    cfg_set_bool("fullscreen", fullscreen);
+    cfg_set_bool("fullscreen", fullscreen && !fullscreen_forced);
     cfg_set_bool("sound", sound_on);
     cfg_set_num("volume", master_volume);
     cfg_set_num("volume_mp3", part_volume[0]);

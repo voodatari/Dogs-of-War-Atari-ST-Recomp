@@ -14,7 +14,8 @@ $required = @(
     (Join-Path $buildDir 'shaders'),
     (Join-Path $sourceDir 'original\README.txt'),
     (Join-Path $projectDir 'README.md'),
-    (Join-Path $projectDir 'CHANGELOG.md')
+    (Join-Path $projectDir 'CHANGELOG.md'),
+    (Join-Path $projectDir 'recomplauncher.json')
 )
 foreach ($path in $required) {
     if (-not (Test-Path -LiteralPath $path)) {
@@ -43,6 +44,8 @@ function New-WindowsPackage([string]$name) {
     }
     Copy-Item -LiteralPath (Join-Path $projectDir 'README.md') -Destination $appDir
     Copy-Item -LiteralPath (Join-Path $projectDir 'CHANGELOG.md') -Destination $appDir
+    # RecompLauncher reads it from the top of the ZIP, next to the program
+    Copy-Item -LiteralPath (Join-Path $projectDir 'recomplauncher.json') -Destination $appDir
     New-Item -ItemType Directory (Join-Path $appDir 'original') | Out-Null
 
     Copy-Item -LiteralPath (Join-Path $sourceDir 'original\README.txt') -Destination (Join-Path $appDir 'original\README.txt')

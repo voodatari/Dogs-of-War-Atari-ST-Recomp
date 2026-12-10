@@ -96,6 +96,7 @@ static void key_in_menu(const VEvent *ev) {
         menu_back();
     else if (vk == VK_F11) {
         fullscreen = !fullscreen;
+        fullscreen_forced = 0;
         video_set_fullscreen(fullscreen);
     }
 }
@@ -116,6 +117,7 @@ static void key_in_game(const VEvent *ev) {
     }
     if (down && vk == VK_F11) {
         fullscreen = !fullscreen;
+        fullscreen_forced = 0;
         video_set_fullscreen(fullscreen);
     }
     if (down && !ev->rep && vk == VK_F9) { /* reload the graphics pack */

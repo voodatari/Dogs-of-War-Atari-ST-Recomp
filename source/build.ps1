@@ -113,7 +113,8 @@ if (Test-Path $png) {
         Write-Warning 'No resource compiler found; the executable will not have an icon.'
     }
 }
-$link = ($ccArgs0 + @('-O2', '-o', $exe) + $objs + $res + $libs + @('-mwindows')) | ForEach-Object { Q $_ }
+# zig ignores -mwindows: --subsystem,windows makes it a windowed program, with no console window (the log goes to error.log)
+$link = ($ccArgs0 + @('-O2', '-o', $exe) + $objs + $res + $libs + @('-mwindows', '-Wl,--subsystem,windows')) | ForEach-Object { Q $_ }
 $p = Start-Process -FilePath $ccExe -ArgumentList $link -NoNewWindow -PassThru; $null = $p.Handle; $p.WaitForExit()
 if ($p.ExitCode -ne 0) { Write-Host 'link failed'; exit 1 }
 Get-ChildItem $Out -Filter 'dispatch*.lib' -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue

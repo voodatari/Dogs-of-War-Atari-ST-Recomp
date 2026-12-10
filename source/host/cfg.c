@@ -126,6 +126,23 @@ int cfg_load(const char *path) {
     free(d);
     return ok;
 }
+static Ent *find(const char *key);
+/* Reads an options file over what is in the table: its keys replace the ones already there, the others stay. If the
+ * file cannot be read, the table is left as it was. Returns 1 on success. */
+int cfg_load_over(const char *path) {
+    static Ent before[96];
+    int nbefore = nents;
+    memcpy(before, ents, sizeof(Ent) * (size_t)nbefore);
+    if (!cfg_load(path)) {
+        memcpy(ents, before, sizeof(Ent) * (size_t)nbefore);
+        nents = nbefore;
+        return 0;
+    }
+    for (int i = 0; i < nbefore; i++)
+        if (!find(before[i].key) && nents < 96)
+            ents[nents++] = before[i];
+    return 1;
+}
 /* The table entry of a key, or NULL. */
 static Ent *find(const char *key) {
     for (int i = 0; i < nents; i++)

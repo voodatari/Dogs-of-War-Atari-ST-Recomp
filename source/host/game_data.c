@@ -102,6 +102,50 @@ static uint8_t *load_replicants_image(const char *original_dir, size_t *size, ch
     return search.match;
 }
 
+static char given_file[1024]; /* --game=: the player's copy, wherever it is (RecompLauncher passes it) */
+void game_data_set_file(const char *path) {
+    snprintf(given_file, sizeof given_file, "%s", path ? path : "");
+}
+
+/* The file given with --game=: the Replicants .st image (by its CRC32) or the hard-disk DOW file (by its size, as in
+ * the "original" folder). */
+static int init_from_given_file(void) {
+    size_t n = 0;
+    uint8_t *bytes = read_file(given_file, &n);
+    const char *base = strrchr(given_file, '/');
+    const char *base2 = strrchr(given_file, 0x5C);
+    if (!base || (base2 && base2 > base))
+        base = base2;
+    base = base ? base + 1 : given_file;
+    if (!bytes) {
+        snprintf(source_error, sizeof source_error, "The game file given with --game could not be read: %s", given_file);
+        return 0;
+    }
+    uint32_t crc = crc32_bytes(bytes, n);
+    if (n == 829440u && crc == REPLICANTS_CRC32) {
+        source_data = bytes;
+        source_size = n;
+        source_is_replicants = 1;
+        snprintf(source_desc, sizeof source_desc, "%s  (CRC32 %08X)", base, crc);
+        host_log("Game data: direct Replicants image %s (CRC32 %08X; %u/%u logical bytes mapped)", given_file, crc,
+                 REPLICANTS_MAPPED_SIZE, DOW_LOGICAL_SIZE);
+        return 1;
+    }
+    if (n == DOW_LOGICAL_SIZE) {
+        source_data = bytes;
+        source_size = n;
+        snprintf(source_desc, sizeof source_desc, "%s  (CRC32 %08X%s)", base, crc, crc == DOW_CRC32 ? "" : ", not the usual one");
+        host_log("Game data: %s (CRC32 %08X%s)", given_file, crc, crc == DOW_CRC32 ? "" : "; not the usual one");
+        return 1;
+    }
+    free(bytes);
+    snprintf(source_error, sizeof source_error,
+             "%s is not the game data: expected the DOW file (819200 bytes) or the Replicants .st image "
+             "(829440 bytes, CRC32 %08X).",
+             base, REPLICANTS_CRC32);
+    return 0;
+}
+
 int game_data_init(const char *original_dir) {
     free(source_data);
     source_data = NULL;
@@ -109,6 +153,8 @@ int game_data_init(const char *original_dir) {
     source_is_replicants = 0;
     source_error[0] = 0;
     source_desc[0] = 0;
+    if (given_file[0])
+        return init_from_given_file();
 
     char path[800];
     snprintf(path, sizeof path, "%s/DOW", original_dir);

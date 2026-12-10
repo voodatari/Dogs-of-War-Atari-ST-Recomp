@@ -11,6 +11,10 @@
 #include <time.h>
 #include <unistd.h>
 #endif
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <stdlib.h>
+#endif
 
 /* Seconds on a high-resolution monotonic clock. */
 double now_s(void) {
@@ -104,8 +108,8 @@ void host_log_file(const char *fmt, ...) {
     va_end(ap);
     if (!logf_) {
         char p[600];
-        const char *user_dir = getenv("DOW_USER_DIR");
-        path_join(p, sizeof p, user_dir && user_dir[0] ? user_dir : app_dir(), "error.log");
+        const char *user_dir = user_data_dir();
+        path_join(p, sizeof p, user_dir ? user_dir : app_dir(), "error.log");
         logf_ = fopen(p, "a");
     }
     if (logf_) {
@@ -113,6 +117,44 @@ void host_log_file(const char *fmt, ...) {
         fflush(logf_);
     }
 }
+#ifdef __APPLE__
+static int mac_bundle = 0; /* the program runs from inside DogsOfWar.app (set by app_dir) */
+/* 1 when the program runs from inside the macOS app (whose files must not be written), else 0. */
+int mac_app_bundle(void) {
+    app_dir();
+    return mac_bundle;
+}
+#endif
+
+/* The folder where the program writes (options, saves, error.log), when it is not the program's own folder:
+ * DOW_USER_DIR (the Linux AppImage sets it), else RECOMPLAUNCHER_DATA (started by RecompLauncher: the game's {data}
+ * folder, which the launcher backs up and keeps through updates), else, inside the macOS app,
+ * ~/Library/Application Support/Dogs of War. NULL when none applies: everything next to the program, as always. */
+const char *user_data_dir(void) {
+    static char dir[600];
+    static int done = 0;
+    if (!done) {
+        done = 1;
+        const char *e = getenv("DOW_USER_DIR");
+        if (!e || !e[0])
+            e = getenv("RECOMPLAUNCHER_DATA");
+        if (e && e[0])
+            snprintf(dir, sizeof dir, "%s", e);
+#ifdef __APPLE__
+        else if (mac_app_bundle()) {
+            const char *home = getenv("HOME");
+            char support[600];
+            snprintf(support, sizeof support, "%s/Library/Application Support", home && home[0] ? home : ".");
+            port_mkdir(support);
+            snprintf(dir, sizeof dir, "%s/Dogs of War", support);
+        }
+#endif
+        if (dir[0] && !dir_exists(dir))
+            port_mkdir(dir);
+    }
+    return dir[0] ? dir : NULL;
+}
+
 /* Writes a message to the console (if there is one) and to error.log next to the program. */
 void host_log(const char *fmt, ...) {
     char buf[1024];
@@ -124,8 +166,8 @@ void host_log(const char *fmt, ...) {
     fflush(stderr);
     if (!logf_) {
         char p[600];
-        const char *user_dir = getenv("DOW_USER_DIR");
-        path_join(p, sizeof p, user_dir && user_dir[0] ? user_dir : app_dir(), "error.log");
+        const char *user_dir = user_data_dir();
+        path_join(p, sizeof p, user_dir ? user_dir : app_dir(), "error.log");
         logf_ = fopen(p, "a");
     }
     if (logf_) {
@@ -147,6 +189,23 @@ const char *app_dir(void) {
             n--;
         p[n] = 0;
         snprintf(dir, sizeof dir, "%s", p);
+#elif defined(__APPLE__)
+        /* inside Dogs of War.app the program is in Contents/MacOS and what comes with it (data, shaders, music,
+         * default.json) in Contents/Resources: that is the "program folder" */
+        char raw[1024], real[PATH_MAX];
+        uint32_t sz = sizeof raw;
+        if (_NSGetExecutablePath(raw, &sz) == 0 && realpath(raw, real)) {
+            snprintf(dir, sizeof dir, "%s", real);
+            char *slash = strrchr(dir, '/');
+            if (slash)
+                *slash = 0;
+        } else
+            snprintf(dir, sizeof dir, ".");
+        size_t l = strlen(dir), m = strlen("/Contents/MacOS");
+        if (l > m && !strcmp(dir + l - m, "/Contents/MacOS")) {
+            mac_bundle = 1;
+            snprintf(dir + l - strlen("MacOS"), sizeof dir - (l - strlen("MacOS")), "Resources");
+        }
 #else
         ssize_t n = readlink("/proc/self/exe", dir, sizeof dir - 1);
         if (n > 0) {

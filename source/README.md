@@ -12,6 +12,8 @@ This is the whole program of the Windows/Linux port of *Dogs of War* (Atari ST, 
 source/
   build.bat, build.ps1   Windows build (Zig, MinGW-w64 gcc or clang)
   build-linux.sh         Linux x86-64 build (GCC/Clang, pkg-config, SDL2)
+  build-mac.sh           macOS Apple Silicon build (clang, SDL2.framework); package-mac.sh makes DogsOfWar.app
+  mac/README-macOS.txt   how to open the Mac app and where the game files go (goes in the Mac ZIP)
   generated/             the game: game_XXXX.c (one C function per routine), game.h, globals.h, dispatch.c
   runtime/               the "machine" around the game code
     cpu.h                registers, flags, macros (CALL, RTS, SETW, FL_*, COND, HOOK, IDLE_*...)
@@ -53,6 +55,22 @@ generated graphics go under XDG data directories.
 
 To create the two standalone Linux `.tar.xz` packages instead, run `bash package-linux-tar.sh` from `source/`.
 They include SDL2 and a launcher; the host still supplies graphics, audio-server and system libraries.
+
+### macOS (Apple Silicon)
+
+With the Xcode command line tools and the official `SDL2.framework` (from `SDL2-2.32.x.dmg` of libsdl.org) in
+`../mac-deps/` (or `SDL2_FW`), run `bash build-mac.sh` (writes `../build-mac/dowport`) and then `bash package-mac.sh`,
+which makes `DogsOfWar.app` (SDL2 inside, ad hoc signature) and `../dist/Dogs-of-War-Atari-ST-Recomp-for-macOS-arm64.zip`
+from it and the support files of `../build/`. The releases are built by `../.github/workflows/mac.yml`. macOS only has
+the OpenGL core profile: `port/video_sdl.c` asks for it and adapts the external shaders when they are loaded. Everything
+that is only for the Mac is between `#ifdef __APPLE__`, so the Windows and Linux programs do not change. Not yet tested
+on a real Mac.
+
+### RecompLauncher
+
+`../recomplauncher.json` goes at the top of every package. The launcher starts the program with `--game=<file>` (the
+`DOW` file or the `.st` image; any other file ends with exit code 3) and `--amiga=<file>`, and sets
+`RECOMPLAUNCHER_DATA`, where options, saves, `error.log` and the graphics dump then go. Without them nothing changes.
 
 ## Run
 
@@ -177,6 +195,8 @@ Este es el programa completo del port para Windows/Linux de *Dogs of War* (Atari
 source/
   build.bat, build.ps1   compilación de Windows (Zig, MinGW-w64 gcc o clang)
   build-linux.sh         compilación Linux x86-64 (GCC/Clang, pkg-config, SDL2)
+  build-mac.sh           compilación macOS Apple Silicon (clang, SDL2.framework); package-mac.sh crea DogsOfWar.app
+  mac/README-macOS.txt   cómo abrir la app de Mac y dónde van los ficheros del juego (va en el ZIP de Mac)
   generated/             el juego: game_XXXX.c (una función C por rutina), game.h, globals.h, dispatch.c
   runtime/               la «máquina» que rodea al código del juego
     cpu.h                registros, flags, macros (CALL, RTS, SETW, FL_*, COND, HOOK, IDLE_*...)
@@ -204,6 +224,22 @@ compilador o carpeta de salida. SDL2 proporciona ventana, teclado/mandos y audio
 OpenGL 3.3 y admite los mismos shaders CRT y externos que Windows. SDL elige automáticamente un backend de audio
 disponible; en escritorios Linux suele usar el servicio compatible con PulseAudio (también mediante PipeWire) y,
 si no está, puede usar otro backend como ALSA. Define `SDL_AUDIODRIVER` solo para anular esa selección.
+
+### macOS (Apple Silicon)
+
+Con las herramientas de línea de comandos de Xcode y el `SDL2.framework` oficial (de `SDL2-2.32.x.dmg` de libsdl.org) en
+`../mac-deps/` (o `SDL2_FW`), ejecuta `bash build-mac.sh` (escribe `../build-mac/dowport`) y después `bash package-mac.sh`,
+que crea `DogsOfWar.app` (con SDL2 dentro, firma local) y `../dist/Dogs-of-War-Atari-ST-Recomp-for-macOS-arm64.zip` con
+ella y los ficheros de apoyo de `../build/`. Las versiones publicadas las compila `../.github/workflows/mac.yml`. macOS solo
+tiene el perfil «core» de OpenGL: `port/video_sdl.c` lo pide y adapta los shaders externos al cargarlos. Todo lo que es
+solo para Mac está entre `#ifdef __APPLE__`, así que los programas de Windows y Linux no cambian. Aún sin probar en un
+Mac real.
+
+### RecompLauncher
+
+`../recomplauncher.json` va en la raíz de cada paquete. El launcher arranca el programa con `--game=<fichero>` (el
+fichero `DOW` o la imagen `.st`; cualquier otro termina con el código de salida 3) y `--amiga=<fichero>`, y define
+`RECOMPLAUNCHER_DATA`, donde van entonces las opciones, partidas, `error.log` y el volcado de gráficos. Sin ellos no cambia nada.
 
 ## Ejecución
 
