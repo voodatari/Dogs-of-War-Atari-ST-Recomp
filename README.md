@@ -1,4 +1,4 @@
-# Dogs of War – Windows/Linux port at 60 fps
+# Dogs of War – Windows/Linux/macOS port at 60 fps
 
 <a href="https://recomplauncher.com/game/dogs-of-war-atari-st-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
