@@ -111,7 +111,7 @@
   },
   "system": {
     "windows": { "version": "10", "graphics": { "opengl": "3.3" } },
-    "linux": { "graphics": { "opengl": "3.3" } },
+    "linux": { "glibc": "2.35", "graphics": { "opengl": "3.3" } },
     "macos": { "version": "11", "graphics": { "opengl": "3.3" } }
   }
 }

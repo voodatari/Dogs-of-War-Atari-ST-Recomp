@@ -20,21 +20,25 @@ permissions:
 
 jobs:
   linux:
+    # built on Ubuntu 22.04 (glibc 2.35) so that it also runs on systems that are not the newest
     runs-on: ubuntu-latest
+    container: ubuntu:22.04
     env:
-      GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config libsdl2-dev libgl-dev squashfs-tools zstd xz-utils unzip
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential pkg-config libsdl2-dev libgl-dev \
+            squashfs-tools zstd xz-utils unzip curl ca-certificates file python3
 
       - name: Support files from the release's Windows ZIP
         run: |
-          gh release download "$TAG" --pattern '*Windows*x64.zip' --dir "$RUNNER_TEMP/win"
+          mkdir -p "$RUNNER_TEMP/win"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/win/windows.zip" \
+            "https://github.com/${{ github.repository }}/releases/download/$TAG/Dogs-of-War-Atari-ST-Recomp-for-Windows-x64.zip"
           unzip -q "$RUNNER_TEMP/win/"*.zip -d "$RUNNER_TEMP/win/x"
           mkdir -p build/docs
           for d in data music shaders; do cp -a "$RUNNER_TEMP/win/x/$d" build/; done
@@ -64,13 +68,27 @@ jobs:
           # RecompLauncher reads /recomplauncher.json from inside the AppImage (and from the top of the tarball)
           python3 -c "import json; j=json.load(open('squashfs-root/recomplauncher.json')); assert 'AppRun' in j['start']['program']"
           tar -tJf "$GITHUB_WORKSPACE/dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz" | grep -qx 'dogs-of-war-linux-x86_64/recomplauncher.json'
-          printf 'newest glibc symbol needed: '; objdump -T squashfs-root/dowport | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1
+          glibc=$(objdump -T squashfs-root/dowport | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
+          echo "newest glibc symbol needed: $glibc"
+          test "$(printf '%s\n' "$glibc" GLIBC_2.35 | sort -V | tail -1)" = GLIBC_2.35
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-packages
           path: dist/*
 
+  release:
+    # the upload runs outside the container, where the gh tool is
+    needs: linux
+    if: ${{ inputs.upload }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: dist
+
       - name: Attach the AppImage and the tarball to the release
-        if: ${{ inputs.upload }}
-        run: gh release upload "$TAG" dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.appimage dist/Dogs-of-War-Atari-ST-Recomp-for-Linux-x64.tar.xz --clobber --repo "${{ github.repository }}"
