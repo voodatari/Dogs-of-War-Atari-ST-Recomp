@@ -13,24 +13,24 @@
     {
       "revision": "Replicants crack",
       "files": [
-        { "name": "Dogs of War (1989)(Elite)[cr Replicants][t].st", "sha1": "3f9d4ff5ba39595abaa6e2b4daf7154a2067ebde" }
+        { "name": "Dogs of War (1989)(Elite)[cr Replicants][t].st", "sha1": "3f9d4ff5ba39595abaa6e2b4daf7154a2067ebde", "crc32": "f6e84d7a", "size": 829440 }
       ]
     },
     {
       "revision": "Pera Putnik's hard-disk version",
       "files": [
-        { "name": "DOW", "sha1": "ad833bad00fb6a2fa81e2ac38f701f4ee18b1f1b" }
+        { "name": "DOW", "sha1": "ad833bad00fb6a2fa81e2ac38f701f4ee18b1f1b", "crc32": "6703b50f", "size": 819200 }
       ]
     }
   ],
-  "x-optional": [
+  "optional": [
     {
       "system": "Amiga",
       "adds": "The Amiga music, read from the music data inside the file (any .adf or WHDLoad .lha that holds it).",
       "files": [
-        { "name": "Dogs of War (1989)(Elite)[cr].adf", "sha1": "8a60153d39b30d6341d3f659b26289fe08c26a5b" },
-        { "name": "Dogs Of War.lha", "sha1": "37a7ae9906ce8d19c7f313d335492368c6844549" },
-        { "name": "Disk.1", "sha1": "91b526db2ea394e1c5ef4987b263a73784510c87" }
+        { "name": "Dogs of War (1989)(Elite)[cr].adf", "sha1": "8a60153d39b30d6341d3f659b26289fe08c26a5b", "crc32": "09e02a3e", "size": 901120 },
+        { "name": "Dogs Of War.lha", "sha1": "37a7ae9906ce8d19c7f313d335492368c6844549", "crc32": "0348a58d", "size": 397144 },
+        { "name": "Disk.1", "sha1": "91b526db2ea394e1c5ef4987b263a73784510c87", "crc32": "2428bb3b", "size": 711680 }
       ]
     }
   ],
