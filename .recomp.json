@@ -1,0 +1,44 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Dogs of War",
+  "wikidata": "Q1234781",
+  "system": "Atari ST",
+  "type": "recomp",
+  "project": "Dogs of War Atari ST Recomp",
+  "status": "released",
+  "targets": ["Windows", "Linux", "macOS"],
+  "approach": "The Atari ST 68000 code statically recompiled to C on a small runtime of the machine; 60 fps, optional Amiga music.",
+  "started": "2026-10-19",
+  "original": [
+    {
+      "revision": "Replicants crack",
+      "files": [
+        { "name": "Dogs of War (1989)(Elite)[cr Replicants][t].st", "sha1": "3f9d4ff5ba39595abaa6e2b4daf7154a2067ebde" }
+      ]
+    },
+    {
+      "revision": "Pera Putnik's hard-disk version",
+      "files": [
+        { "name": "DOW", "sha1": "ad833bad00fb6a2fa81e2ac38f701f4ee18b1f1b" }
+      ]
+    }
+  ],
+  "x-optional": [
+    {
+      "system": "Amiga",
+      "adds": "The Amiga music, read from the music data inside the file (any .adf or WHDLoad .lha that holds it).",
+      "files": [
+        { "name": "Dogs of War (1989)(Elite)[cr].adf", "sha1": "8a60153d39b30d6341d3f659b26289fe08c26a5b" },
+        { "name": "Dogs Of War.lha", "sha1": "37a7ae9906ce8d19c7f313d335492368c6844549" },
+        { "name": "Disk.1", "sha1": "91b526db2ea394e1c5ef4987b263a73784510c87" }
+      ]
+    }
+  ],
+  "launchers": [{ "path": "recomplauncher.json" }],
+  "maintainers": [{ "name": "voodatari", "link": "https://github.com/voodatari" }],
+  "help": ["Testing the macOS build"],
+  "links": [
+    { "label": "itch.io", "url": "https://voodatari.itch.io/dogs-of-war-atari-st-recomp" }
+  ],
+  "notes": "Needs the Atari ST game: the Replicants .st image or the DOW file of Pera Putnik's hard-disk version. The Amiga version (.adf or WHDLoad .lha) is optional and adds the Amiga music."
+}
